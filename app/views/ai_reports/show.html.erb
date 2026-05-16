@@ -1,0 +1,22 @@
+<% content_for :title, "#{@report.title} · SNS AI 편집장" %>
+
+<%
+  type_label = { "weekly" => "주간 리포트", "ideas" => "콘텐츠 아이디어" }
+%>
+
+<div class="page-header">
+  <div>
+    <h1><%= @report.title %></h1>
+    <p class="subtitle">
+      <span class="badge"><%= type_label[@report.report_type] || @report.report_type %></span>
+      · <%= @report.period_start %> ~ <%= @report.period_end %>
+    </p>
+  </div>
+  <div class="actions">
+    <%= link_to "목록으로", ai_reports_path, class: "button secondary" %>
+  </div>
+</div>
+
+<section class="card">
+  <div class="preview-box"><%= simple_format(@report.body) %></div>
+</section>

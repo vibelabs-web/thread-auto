@@ -1,0 +1,44 @@
+<% content_for :title, "설정 · SNS AI 편집장" %>
+
+<div class="page-header">
+  <div>
+    <h1>설정</h1>
+    <p class="subtitle">연동 상태와 실패 로그를 확인합니다.</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Meta 연동 상태</h2>
+  <p class="muted">
+    Meta OAuth, 게시, 성과 수집은 공식 API를 서버 측 어댑터로 호출합니다.
+    계정을 연결하기 전에 환경변수로 Meta 앱 자격증명을 설정하세요.
+  </p>
+</section>
+
+<section class="card">
+  <h2>최근 실패 로그</h2>
+  <% if @failure_logs.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>발생 시각</th>
+            <th>영역</th>
+            <th>메시지</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @failure_logs.each do |log| %>
+            <tr>
+              <td class="muted"><%= log.occurred_at.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><span class="badge"><%= log.area %></span></td>
+              <td><%= log.message %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="empty-state">최근 실패 로그가 없습니다.</p>
+  <% end %>
+</section>

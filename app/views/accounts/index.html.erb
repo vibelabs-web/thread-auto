@@ -1,0 +1,87 @@
+<% content_for :title, "계정 연결 · SNS AI 편집장" %>
+
+<div class="page-header">
+  <div>
+    <h1>계정 연결</h1>
+    <p class="subtitle">Threads와 Instagram 계정을 연결해 게시·성과 수집을 시작하세요.</p>
+  </div>
+  <div class="actions">
+    <% if @accounts.any?(&:connected?) %>
+      <%= button_to "📥 기존 게시물 동기화", sync_imports_accounts_path, method: :post, class: "button secondary",
+                    form: { data: { turbo_confirm: "연결된 계정의 기존 게시물을 가져옵니다. 진행할까요?" } } %>
+    <% end %>
+    <%= button_to "전체 연결 해제", disconnect_accounts_path, method: :delete, class: "button danger",
+                  form: { data: { turbo_confirm: "모든 계정 연결을 해제하시겠습니까?" } } %>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="platform-card threads">
+    <div class="platform-card-header">
+      <span class="platform-icon">@</span>
+      <div>
+        <h3>Threads</h3>
+        <div class="subtitle">텍스트 게시 · 성과 수집</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <p class="muted" style="margin-bottom: 14px;">
+        OAuth 설정 상태:
+        <span class="badge <%= @config.threads_ready? ? "connected" : "danger" %>">
+          <%= @config.threads_ready? ? "준비 완료" : "환경변수 없음" %>
+        </span>
+      </p>
+      <%= link_to "🔗 Threads 계정 연결하기", threads_start_accounts_path, class: "button" %>
+    </div>
+  </div>
+
+  <div class="platform-card instagram">
+    <div class="platform-card-header">
+      <span class="platform-icon">IG</span>
+      <div>
+        <h3>Instagram</h3>
+        <div class="subtitle">이미지 게시 · 인사이트 수집</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <p class="muted" style="margin-bottom: 14px;">
+        OAuth 설정 상태:
+        <span class="badge <%= @config.instagram_ready? ? "connected" : "danger" %>">
+          <%= @config.instagram_ready? ? "준비 완료" : "환경변수 없음" %>
+        </span>
+      </p>
+      <%= link_to "🔗 Instagram 계정 연결하기", instagram_start_accounts_path, class: "button" %>
+    </div>
+  </div>
+</div>
+
+<section class="card">
+  <h2>연결된 계정</h2>
+  <% if @accounts.any? %>
+    <% @accounts.each do |account| %>
+      <div class="account-row <%= account.platform %>">
+        <div class="platform-icon"><%= account.platform == "threads" ? "@" : "IG" %></div>
+        <div class="account-meta">
+          <div class="name"><%= account.platform == "threads" ? "Threads" : "Instagram" %> · <%= account.account_name %></div>
+          <div class="sub">
+            계정 ID <%= account.remote_account_id %> · 토큰 만료 <%= account.token_expires_at&.strftime("%Y년 %m월 %d일") || "없음" %>
+          </div>
+        </div>
+        <span class="badge <%= account.status %>">
+          <%= { "connected" => "연결됨", "disconnected" => "해제됨", "pending" => "대기 중" }[account.status] || account.status %>
+        </span>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="empty-state">아직 연결된 계정이 없습니다.</p>
+  <% end %>
+</section>
+
+<section class="card">
+  <h2>Meta Developer 등록 정보</h2>
+  <p class="muted">아래 URL을 Meta Developer 콘솔의 OAuth 리디렉션 URI로 등록하세요.</p>
+  <div class="callback-list">
+    <code><%= ENV.fetch("META_OAUTH_BASE_URL", "http://localhost:3000") %>/accounts/instagram/callback</code>
+    <code><%= ENV.fetch("META_OAUTH_BASE_URL", "http://localhost:3000") %>/accounts/threads/callback</code>
+  </div>
+</section>

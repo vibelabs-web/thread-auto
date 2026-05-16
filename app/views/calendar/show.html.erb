@@ -1,0 +1,43 @@
+<% content_for :title, "발행 일정 · SNS AI 편집장" %>
+
+<%
+  status_label = { "draft" => "임시 저장", "scheduled" => "예약됨", "publishing" => "발행 중", "published" => "발행 완료", "failed" => "실패" }
+  day_label = %w[일 월 화 수 목 금 토]
+%>
+
+<div class="page-header">
+  <div>
+    <h1>발행 일정</h1>
+    <p class="subtitle">예약된 게시물을 날짜별로 확인합니다.</p>
+  </div>
+  <div class="actions">
+    <%= link_to "✨ 새 게시물", new_post_path, class: "button" %>
+  </div>
+</div>
+
+<section class="card">
+  <% if @posts_by_day.any? %>
+    <% @posts_by_day.each do |day, posts| %>
+      <div class="calendar-day">
+        <h2><%= day.strftime("%Y년 %m월 %d일") %> (<%= day_label[day.wday] %>)</h2>
+        <% posts.each do |post| %>
+          <div class="calendar-item">
+            <span class="time"><%= post.scheduled_at.strftime("%H:%M") %></span>
+            <%= link_to post.title, post %>
+            <span class="badge <%= post.status %>"><%= status_label[post.status] || post.status %></span>
+            <% post.platforms.uniq.each do |p| %>
+              <span class="badge <%= p %>"><%= p == "threads" ? "Threads" : "Instagram" %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="empty-state">
+      예약된 게시물이 없습니다.
+      <div style="margin-top: 12px;">
+        <%= link_to "✨ 첫 예약 게시물 작성하기", new_post_path, class: "button" %>
+      </div>
+    </div>
+  <% end %>
+</section>

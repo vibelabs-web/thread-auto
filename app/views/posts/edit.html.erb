@@ -1,0 +1,10 @@
+<% content_for :title, "게시물 수정 · SNS AI 편집장" %>
+
+<div class="page-header">
+  <div>
+    <h1>게시물 수정</h1>
+    <p class="subtitle"><%= @post.title %></p>
+  </div>
+</div>
+
+<%= render "form", post: @post %>

@@ -1,0 +1,28 @@
+<% content_for :title, "로그인 · SNS AI 편집장" %>
+
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark">S</span>
+    <span>SNS AI 편집장</span>
+  </div>
+  <h1>로그인</h1>
+  <p class="auth-sub">이메일과 비밀번호로 로그인하세요.</p>
+
+  <%= form_with scope: :session, url: session_path do |form| %>
+    <div class="field">
+      <%= form.label :email, "이메일" %>
+      <%= form.email_field :email, required: true, placeholder: "name@example.com", autofocus: true %>
+    </div>
+    <div class="field">
+      <%= form.label :password, "비밀번호" %>
+      <%= form.password_field :password, required: true, placeholder: "비밀번호 입력" %>
+    </div>
+    <div class="actions">
+      <%= form.submit "로그인" %>
+    </div>
+  <% end %>
+
+  <p class="auth-footer">
+    아직 계정이 없으신가요? <%= link_to "회원가입", new_registration_path %>
+  </p>
+</div>

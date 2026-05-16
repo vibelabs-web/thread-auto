@@ -1,0 +1,25 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  post: one
+  social_account: one
+  platform: MyString
+  status: MyString
+  remote_post_id: MyString
+  published_at: 2026-05-13 21:34:15
+  scheduled_for: 2026-05-13 21:34:15
+  error_code: MyString
+  error_message: MyText
+  locked_at: 2026-05-13 21:34:15
+
+two:
+  post: two
+  social_account: two
+  platform: MyString
+  status: MyString
+  remote_post_id: MyString
+  published_at: 2026-05-13 21:34:15
+  scheduled_for: 2026-05-13 21:34:15
+  error_code: MyString
+  error_message: MyText
+  locked_at: 2026-05-13 21:34:15

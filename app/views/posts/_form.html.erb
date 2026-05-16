@@ -1,0 +1,148 @@
+<%= render "shared/errors", record: post %>
+
+<%
+  threads_account   = current_user.social_accounts.active.find_by(platform: "threads")
+  instagram_account = current_user.social_accounts.active.find_by(platform: "instagram")
+  threads_selected   = post.new_record? || post.platforms.include?("threads")
+  instagram_selected = post.platforms.include?("instagram")
+%>
+
+<%= form_with model: post, html: { class: "post-form", id: "post-form" } do |form| %>
+
+  <section class="card">
+    <h2>1. 어떤 플랫폼에 발행하시겠어요?</h2>
+    <p class="muted" style="margin-bottom: 14px;">선택한 플랫폼별로 본문을 따로 작성합니다.</p>
+
+    <div class="platform-toggle">
+      <label class="pick threads <%= 'is-active' if threads_selected %>" data-platform="threads">
+        <input type="checkbox" name="platforms[]" value="threads"
+               <%= "checked" if threads_selected %>
+               <%= "disabled" unless threads_account %>>
+        <span class="platform-icon">@</span>
+        <span class="platform-meta">
+          <span class="name">Threads</span>
+          <span class="desc">
+            <%= threads_account ? "텍스트 게시 · #{threads_account.account_name}" : "계정 연결 필요" %>
+          </span>
+        </span>
+      </label>
+
+      <label class="pick instagram <%= 'is-active' if instagram_selected %>" data-platform="instagram">
+        <input type="checkbox" name="platforms[]" value="instagram"
+               <%= "checked" if instagram_selected %>
+               <%= "disabled" unless instagram_account %>>
+        <span class="platform-icon">IG</span>
+        <span class="platform-meta">
+          <span class="name">Instagram</span>
+          <span class="desc">
+            <%= instagram_account ? "이미지 + 캡션 · #{instagram_account.account_name}" : "계정 연결 필요" %>
+          </span>
+        </span>
+      </label>
+    </div>
+
+    <% unless threads_account && instagram_account %>
+      <p class="help-text">
+        💡 아직 연결되지 않은 계정이 있습니다. <%= link_to "계정 연결 페이지", accounts_path %>에서 먼저 연결하세요.
+      </p>
+    <% end %>
+  </section>
+
+  <section class="card">
+    <h2>2. 기본 정보</h2>
+    <div class="field">
+      <%= form.label :title, "제목" %>
+      <%= form.text_field :title, required: true, placeholder: "내부 관리용 제목 (실제 게시물에는 표시되지 않습니다)" %>
+    </div>
+  </section>
+
+  <!-- Threads 전용 카드 -->
+  <div class="platform-card threads" data-card="threads">
+    <div class="platform-card-header">
+      <span class="platform-icon">@</span>
+      <div>
+        <h3>Threads 게시 내용</h3>
+        <div class="subtitle">텍스트 본문만 게시됩니다.</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <div class="field">
+        <%= form.label :body, "Threads 본문" %>
+        <%= form.textarea :body, placeholder: "Threads에 게시할 본문을 입력하세요. 줄바꿈은 그대로 게시됩니다." %>
+        <p class="help-text">최대 500자 권장. 해시태그·이모지 사용 가능합니다.</p>
+      </div>
+
+      <div class="preview-label">Threads 미리보기</div>
+      <div class="preview-box <%= "empty" unless post.body.present? %>"><%= post.body.presence || "본문을 입력하면 여기에 표시됩니다." %></div>
+    </div>
+  </div>
+
+  <!-- Instagram 전용 카드 -->
+  <div class="platform-card instagram" data-card="instagram">
+    <div class="platform-card-header">
+      <span class="platform-icon">IG</span>
+      <div>
+        <h3>Instagram 게시 내용</h3>
+        <div class="subtitle">이미지 1장 + 캡션 게시 (MVP)</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <div class="field">
+        <%= form.label :image_url, "이미지 URL (필수)" %>
+        <%= form.url_field :image_url, placeholder: "https://example.com/image.jpg" %>
+        <p class="help-text">공개 접근 가능한 HTTPS 이미지 URL이어야 합니다. (Meta API 요구사항)</p>
+      </div>
+
+      <div class="field">
+        <%= form.label :instagram_caption, "Instagram 캡션" %>
+        <%= form.textarea :instagram_caption, placeholder: "Instagram에 게시할 캡션을 입력하세요. 비워두면 Threads 본문이 사용됩니다." %>
+        <p class="help-text">해시태그는 줄 끝이나 새 줄에 모아서 입력하는 것을 권장합니다.</p>
+      </div>
+
+      <div class="preview-label">Instagram 미리보기</div>
+      <div class="preview-box <%= "empty" unless (post.instagram_caption.presence || post.body.presence) %>"><%= post.instagram_caption.presence || post.body.presence || "캡션을 입력하면 여기에 표시됩니다." %></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>3. 발행 시점</h2>
+    <div class="field">
+      <%= form.label :scheduled_at, "예약 시간 (선택)" %>
+      <%= form.datetime_local_field :scheduled_at %>
+      <p class="help-text">[예약 저장]을 누르면 이 시간에 자동 발행됩니다. [지금 발행]은 즉시 발행됩니다.</p>
+    </div>
+
+    <div class="actions" style="margin-top: 18px;">
+      <%= form.submit "임시 저장", name: "commit_action", value: "save_draft", class: "button secondary" %>
+      <%= form.submit "예약 저장", name: "commit_action", value: "schedule", class: "button secondary" %>
+      <%= form.submit "지금 발행", name: "commit_action", value: "publish_now", class: "button" %>
+    </div>
+  </section>
+<% end %>
+
+<script>
+  (function () {
+    const form = document.getElementById("post-form");
+    if (!form) return;
+
+    function sync() {
+      form.querySelectorAll(".platform-toggle .pick").forEach((pick) => {
+        const cb = pick.querySelector('input[type="checkbox"]');
+        const platform = pick.dataset.platform;
+        const card = form.querySelector('.platform-card[data-card="' + platform + '"]');
+
+        const active = cb && cb.checked;
+        pick.classList.toggle("is-active", !!active);
+        if (card) {
+          card.classList.toggle("is-disabled", !active);
+        }
+      });
+    }
+
+    form.querySelectorAll('.platform-toggle input[type="checkbox"]').forEach((cb) => {
+      cb.addEventListener("change", sync);
+    });
+
+    sync();
+  })();
+</script>

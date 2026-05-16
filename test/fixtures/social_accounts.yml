@@ -1,0 +1,29 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  provider: MyString
+  platform: MyString
+  account_name: MyString
+  remote_account_id: MyString
+  access_token_ciphertext: MyText
+  refresh_token_ciphertext: MyText
+  token_expires_at: 2026-05-13 21:34:01
+  connected_at: 2026-05-13 21:34:01
+  disconnected_at: 2026-05-13 21:34:01
+  status: MyString
+  last_error: MyText
+
+two:
+  user: two
+  provider: MyString
+  platform: MyString
+  account_name: MyString
+  remote_account_id: MyString
+  access_token_ciphertext: MyText
+  refresh_token_ciphertext: MyText
+  token_expires_at: 2026-05-13 21:34:01
+  connected_at: 2026-05-13 21:34:01
+  disconnected_at: 2026-05-13 21:34:01
+  status: MyString
+  last_error: MyText

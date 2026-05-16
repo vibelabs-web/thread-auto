@@ -1,0 +1,46 @@
+<% content_for :title, "AI 리포트 · SNS AI 편집장" %>
+
+<%
+  type_label = { "weekly" => "주간 리포트", "ideas" => "콘텐츠 아이디어" }
+  status_label = { "generated" => "생성 완료", "pending" => "생성 중", "failed" => "실패" }
+%>
+
+<div class="page-header">
+  <div>
+    <h1>AI 리포트</h1>
+    <p class="subtitle">게시·성과 데이터를 분석해 인사이트와 다음 콘텐츠 아이디어를 제안합니다.</p>
+  </div>
+  <div class="actions">
+    <%= button_to "📊 주간 리포트 생성", ai_reports_path(report_type: "weekly"), method: :post, class: "button" %>
+    <%= button_to "💡 아이디어 리포트 생성", ai_reports_path(report_type: "ideas"), method: :post, class: "button secondary" %>
+  </div>
+</div>
+
+<section class="card">
+  <% if @reports.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>제목</th>
+            <th>종류</th>
+            <th>기간</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @reports.each do |report| %>
+            <tr>
+              <td><%= link_to report.title, report %></td>
+              <td><%= type_label[report.report_type] || report.report_type %></td>
+              <td class="muted"><%= report.period_start %> ~ <%= report.period_end %></td>
+              <td><span class="badge <%= report.status == "generated" ? "success" : (report.status == "failed" ? "danger" : "warning") %>"><%= status_label[report.status] || report.status %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="empty-state">아직 생성된 리포트가 없습니다. 상단 버튼으로 첫 리포트를 만들어보세요.</p>
+  <% end %>
+</section>

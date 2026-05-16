@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  report_type: MyString
+  period_start: 2026-05-13
+  period_end: 2026-05-13
+  platform: MyString
+  title: MyString
+  body: MyText
+  status: MyString
+  generated_at: 2026-05-13 21:34:10
+
+two:
+  user: two
+  report_type: MyString
+  period_start: 2026-05-13
+  period_end: 2026-05-13
+  platform: MyString
+  title: MyString
+  body: MyText
+  status: MyString
+  generated_at: 2026-05-13 21:34:10

@@ -1,0 +1,93 @@
+<% content_for :title, "#{@post.title} · SNS AI 편집장" %>
+
+<%
+  status_label = { "draft" => "임시 저장", "scheduled" => "예약됨", "publishing" => "발행 중", "published" => "발행 완료", "failed" => "실패" }
+%>
+
+<div class="page-header">
+  <div>
+    <h1><%= @post.title %></h1>
+    <p class="subtitle">
+      <span class="badge <%= @post.status %>"><%= status_label[@post.status] || @post.status %></span>
+      <% if @post.scheduled_at %>
+        · 예약 시간 <%= @post.scheduled_at.strftime("%Y년 %m월 %d일 %H:%M") %>
+      <% end %>
+    </p>
+  </div>
+  <div class="actions">
+    <%= link_to "수정", edit_post_path(@post), class: "button secondary" %>
+    <% if @post.draft? || @post.scheduled? %>
+      <%= button_to "지금 발행", publish_post_path(@post), method: :post, class: "button",
+                    form: { data: { turbo_confirm: "이 게시물을 지금 발행하시겠습니까?" } } %>
+    <% end %>
+    <%= button_to "삭제", @post, method: :delete, class: "button danger",
+                  form: { data: { turbo_confirm: "이 게시물을 삭제할까요? 되돌릴 수 없습니다." } } %>
+  </div>
+</div>
+
+<% if @post.platforms.include?("threads") %>
+  <div class="platform-card threads">
+    <div class="platform-card-header">
+      <span class="platform-icon">@</span>
+      <div>
+        <h3>Threads 게시 내용</h3>
+        <div class="subtitle">텍스트 본문</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <div class="preview-box"><%= @post.body %></div>
+    </div>
+  </div>
+<% end %>
+
+<% if @post.platforms.include?("instagram") %>
+  <div class="platform-card instagram">
+    <div class="platform-card-header">
+      <span class="platform-icon">IG</span>
+      <div>
+        <h3>Instagram 게시 내용</h3>
+        <div class="subtitle">이미지 + 캡션</div>
+      </div>
+    </div>
+    <div class="platform-card-body">
+      <% if @post.image_url.present? %>
+        <div class="field">
+          <label>이미지 URL</label>
+          <p><%= link_to @post.image_url, @post.image_url, target: "_blank", rel: "noopener" %></p>
+        </div>
+      <% end %>
+      <div class="preview-label">캡션</div>
+      <div class="preview-box"><%= @post.instagram_caption.presence || @post.body %></div>
+    </div>
+  </div>
+<% end %>
+
+<section class="card">
+  <h2>발행 이력</h2>
+  <% if @post.post_publications.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>플랫폼</th>
+            <th>상태</th>
+            <th>원격 게시 ID</th>
+            <th>에러 메시지</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @post.post_publications.each do |publication| %>
+            <tr>
+              <td><span class="badge <%= publication.platform %>"><%= publication.platform == "threads" ? "Threads" : "Instagram" %></span></td>
+              <td><span class="badge <%= publication.status %>"><%= status_label[publication.status] || publication.status %></span></td>
+              <td class="muted"><%= publication.remote_post_id || "—" %></td>
+              <td class="muted"><%= publication.error_message || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="muted">아직 발행 이력이 없습니다.</p>
+  <% end %>
+</section>

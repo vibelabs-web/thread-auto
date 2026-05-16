@@ -1,0 +1,90 @@
+<% content_for :title, "대시보드 · SNS AI 편집장" %>
+
+<div class="page-header">
+  <div>
+    <h1>대시보드</h1>
+    <p class="subtitle">이번 주 게시 활동과 성과를 한눈에 확인해보세요.</p>
+  </div>
+  <div class="actions">
+    <%= link_to "✨ 새 게시물", new_post_path, class: "button" %>
+  </div>
+</div>
+
+<section class="grid">
+  <div class="kpi">
+    <div class="label">연결된 계정</div>
+    <div class="value"><%= @accounts.count(&:connected?) %><span class="unit">개</span></div>
+  </div>
+  <div class="kpi">
+    <div class="label">이번 주 게시물</div>
+    <div class="value"><%= @weekly_posts_count %><span class="unit">건</span></div>
+  </div>
+  <div class="kpi">
+    <div class="label">이번 주 조회수</div>
+    <div class="value"><%= number_with_delimiter(@weekly_views) %></div>
+  </div>
+  <div class="kpi">
+    <div class="label">이번 주 참여 합계</div>
+    <div class="value"><%= number_with_delimiter(@weekly_engagement) %></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>계정 연결 상태</h2>
+    <%= link_to "계정 관리", accounts_path, class: "button secondary sm" %>
+  </div>
+  <% if @accounts.any? %>
+    <% @accounts.each do |account| %>
+      <div class="account-row <%= account.platform %>">
+        <div class="platform-icon"><%= account.platform == "threads" ? "@" : "IG" %></div>
+        <div class="account-meta">
+          <div class="name"><%= account.platform == "threads" ? "Threads" : "Instagram" %> · <%= account.account_name %></div>
+          <div class="sub">
+            토큰 만료 <%= account.token_expires_at&.strftime("%Y년 %m월 %d일") || "없음" %>
+          </div>
+        </div>
+        <span class="badge <%= account.status %>">
+          <%= { "connected" => "연결됨", "disconnected" => "해제됨", "pending" => "대기 중" }[account.status] || account.status %>
+        </span>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="empty-state">
+      연결된 SNS 계정이 없습니다.
+      <div style="margin-top: 12px;">
+        <%= link_to "지금 계정 연결하기", accounts_path, class: "button" %>
+      </div>
+    </div>
+  <% end %>
+</section>
+
+<section class="grid cols-2">
+  <div class="card">
+    <h2>예약된 게시물</h2>
+    <% if @scheduled_posts.any? %>
+      <% @scheduled_posts.each do |post| %>
+        <div class="calendar-item">
+          <span class="time"><%= post.scheduled_at&.strftime("%m/%d %H:%M") %></span>
+          <%= link_to post.title, post %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="muted">예약된 게시물이 없습니다.</p>
+    <% end %>
+  </div>
+
+  <div class="card">
+    <h2>인기 게시물</h2>
+    <% if @top_posts.any? %>
+      <% @top_posts.each do |post| %>
+        <div class="calendar-item">
+          <span class="time">참여 <%= number_with_delimiter(post.engagement_total) %></span>
+          <%= link_to post.title, post %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="muted">아직 수집된 성과 데이터가 없습니다.</p>
+    <% end %>
+  </div>
+</section>

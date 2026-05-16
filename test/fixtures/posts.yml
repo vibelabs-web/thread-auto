@@ -1,0 +1,23 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  title: MyString
+  body: MyText
+  instagram_caption: MyText
+  image_url: MyString
+  status: MyString
+  scheduled_at: 2026-05-13 21:34:10
+  published_at: 2026-05-13 21:34:10
+  last_error: MyText
+
+two:
+  user: two
+  title: MyString
+  body: MyText
+  instagram_caption: MyText
+  image_url: MyString
+  status: MyString
+  scheduled_at: 2026-05-13 21:34:10
+  published_at: 2026-05-13 21:34:10
+  last_error: MyText

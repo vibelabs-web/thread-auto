@@ -1,0 +1,80 @@
+<% content_for :title, "게시물 · SNS AI 편집장" %>
+
+<%
+  status_label = { "draft" => "임시 저장", "scheduled" => "예약됨", "publishing" => "발행 중", "published" => "발행 완료", "failed" => "실패" }
+%>
+
+<div class="page-header">
+  <div>
+    <h1>게시물</h1>
+    <p class="subtitle">작성한 모든 게시물의 상태와 이력을 확인합니다.</p>
+  </div>
+  <div class="actions">
+    <%= link_to "✨ 새 게시물", new_post_path, class: "button" %>
+  </div>
+</div>
+
+<section class="card">
+  <%= form_with url: posts_path, method: :get do |form| %>
+    <div class="form-row cols-3">
+      <div class="field">
+        <%= form.label :q, "검색" %>
+        <%= form.search_field :q, value: params[:q], placeholder: "제목 또는 본문 검색" %>
+      </div>
+      <div class="field">
+        <%= form.label :status, "상태" %>
+        <%= form.select :status, options_for_select([["전체", ""]] + Post.statuses.keys.map { |s| [status_label[s] || s, s] }, @status) %>
+      </div>
+      <div class="field">
+        <%= form.label :platform, "플랫폼" %>
+        <%= form.select :platform, options_for_select([["전체", ""], ["Threads", "threads"], ["Instagram", "instagram"]], @platform) %>
+      </div>
+    </div>
+    <div class="actions" style="margin-top: 6px;">
+      <%= form.submit "필터 적용", class: "button secondary" %>
+      <% if params[:q].present? || @status.present? || @platform.present? %>
+        <%= link_to "초기화", posts_path, class: "button ghost sm" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<section class="card">
+  <% if @posts.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>제목</th>
+            <th>상태</th>
+            <th>플랫폼</th>
+            <th>예약 시간</th>
+            <th>최종 수정</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @posts.each do |post| %>
+            <tr>
+              <td><%= link_to post.title, post %></td>
+              <td><span class="badge <%= post.status %>"><%= status_label[post.status] || post.status %></span></td>
+              <td>
+                <% post.platforms.uniq.each do |p| %>
+                  <span class="badge <%= p %>"><%= p == "threads" ? "Threads" : "Instagram" %></span>
+                <% end %>
+              </td>
+              <td><%= post.scheduled_at&.strftime("%Y-%m-%d %H:%M") || "—" %></td>
+              <td class="muted"><%= time_ago_in_words(post.updated_at) %> 전</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      조건에 맞는 게시물이 없습니다.
+      <div style="margin-top: 12px;">
+        <%= link_to "✨ 첫 게시물 작성하기", new_post_path, class: "button" %>
+      </div>
+    </div>
+  <% end %>
+</section>

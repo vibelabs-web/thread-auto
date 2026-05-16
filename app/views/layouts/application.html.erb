@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <title><%= content_for(:title) || "SNS AI 편집장" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="SNS AI 편집장">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" as="style" crossorigin
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <% if signed_in? %>
+      <div class="app-shell">
+        <aside class="sidebar">
+          <%= link_to root_path, class: "brand" do %>
+            <span class="brand-mark">S</span>
+            <span>SNS AI 편집장</span>
+          <% end %>
+
+          <nav>
+            <% nav_items = [
+              [root_path,        "🏠", "대시보드",   :dashboard],
+              [posts_path,       "📝", "게시물",     :posts],
+              [new_post_path,    "✨", "새 게시물",  :new_post],
+              [calendar_path,    "📅", "발행 일정",  :calendar],
+              [analytics_path,   "📊", "성과 분석",  :analytics],
+              [ai_reports_path,  "🤖", "AI 리포트",  :ai_reports],
+              [accounts_path,    "🔗", "계정 연결",  :accounts],
+              [settings_path,    "⚙️", "설정",       :settings],
+            ] %>
+            <% nav_items.each do |path, icon, label, key| %>
+              <%= link_to path, class: ("active" if current_page?(path)) do %>
+                <span class="icon"><%= icon %></span>
+                <span><%= label %></span>
+              <% end %>
+            <% end %>
+          </nav>
+
+          <div class="sidebar-footer">
+            <div class="user-chip">
+              <div class="avatar"><%= current_user.email.to_s.first&.upcase || "U" %></div>
+              <div class="user-info">
+                <div><%= current_user.name.presence || "사용자" %></div>
+                <div class="email"><%= current_user.email %></div>
+              </div>
+            </div>
+            <%= button_to "로그아웃", session_path, method: :delete, class: "signout-btn" %>
+          </div>
+        </aside>
+
+        <div class="main-area">
+          <main class="page">
+            <% if notice.present? %>
+              <div class="flash notice"><%= notice %></div>
+            <% end %>
+            <% if alert.present? %>
+              <div class="flash alert"><%= alert %></div>
+            <% end %>
+            <%= yield %>
+          </main>
+        </div>
+      </div>
+    <% else %>
+      <div class="app-shell guest">
+        <main class="page">
+          <% if notice.present? %>
+            <div class="flash notice"><%= notice %></div>
+          <% end %>
+          <% if alert.present? %>
+            <div class="flash alert"><%= alert %></div>
+          <% end %>
+          <%= yield %>
+        </main>
+      </div>
+    <% end %>
+  </body>
+</html>

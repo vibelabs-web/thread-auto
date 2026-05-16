@@ -1,0 +1,38 @@
+<% content_for :title, "회원가입 · SNS AI 편집장" %>
+
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark">S</span>
+    <span>SNS AI 편집장</span>
+  </div>
+  <h1>회원가입</h1>
+  <p class="auth-sub">Threads와 Instagram을 한 곳에서 관리하세요.</p>
+
+  <%= render "shared/errors", record: @user %>
+
+  <%= form_with model: @user, url: registration_path do |form| %>
+    <div class="field">
+      <%= form.label :name, "이름" %>
+      <%= form.text_field :name, placeholder: "표시될 이름 (선택)" %>
+    </div>
+    <div class="field">
+      <%= form.label :email, "이메일" %>
+      <%= form.email_field :email, required: true, placeholder: "name@example.com" %>
+    </div>
+    <div class="field">
+      <%= form.label :password, "비밀번호" %>
+      <%= form.password_field :password, required: true, placeholder: "8자 이상 권장" %>
+    </div>
+    <div class="field">
+      <%= form.label :password_confirmation, "비밀번호 확인" %>
+      <%= form.password_field :password_confirmation, required: true, placeholder: "비밀번호 재입력" %>
+    </div>
+    <div class="actions">
+      <%= form.submit "계정 만들기" %>
+    </div>
+  <% end %>
+
+  <p class="auth-footer">
+    이미 계정이 있으신가요? <%= link_to "로그인", new_session_path %>
+  </p>
+</div>

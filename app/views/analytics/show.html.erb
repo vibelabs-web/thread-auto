@@ -1,0 +1,406 @@
+<% content_for :title, "성과 분석 · SNS AI 편집장" %>
+
+<%
+  # 안전한 비율 계산용
+  def safe_pct(value, max)
+    return 0 if max.to_f.zero?
+    [(value.to_f / max.to_f * 100).round(1), 100].min
+  end
+
+  platform_label = ->(p) { p == "threads" ? "Threads" : "Instagram" }
+
+  max_weekday_rate = @weekday_breakdown.map { |w| w[:avg_rate] }.max.to_f
+  max_hour_rate    = @hour_breakdown.map { |h| h[:avg_rate] }.max.to_f
+  max_length_rate  = @length_breakdown.map { |l| l[:avg_rate] }.max.to_f
+  max_engagement_value = @engagement_type_breakdown.map { |e| e[:value] }.max.to_i
+
+  # 참여 유형 컬러 (도넛/스택용)
+  engagement_colors = {
+    likes:    "#ef4444",
+    replies:  "#3b82f6",
+    reposts:  "#10b981",
+    quotes:   "#f59e0b",
+    comments: "#8b5cf6",
+    saves:    "#06b6d4",
+    shares:   "#ec4899"
+  }
+%>
+
+<div class="page-header">
+  <div>
+    <h1>성과 분석</h1>
+    <p class="subtitle">연결된 계정의 게시물 성과를 다각도로 분석합니다.</p>
+  </div>
+  <% if current_user.social_accounts.active.any? %>
+    <div class="actions">
+      <%= button_to "📥 기존 게시물 동기화", sync_imports_accounts_path, method: :post, class: "button secondary sm" %>
+    </div>
+  <% end %>
+</div>
+
+<section class="card">
+  <%= form_with url: analytics_path, method: :get do |form| %>
+    <div class="form-row cols-2">
+      <div class="field">
+        <%= form.label :platform, "플랫폼 필터" %>
+        <%= form.select :platform, options_for_select([["전체", ""], ["Threads", "threads"], ["Instagram", "instagram"]], @platform) %>
+      </div>
+    </div>
+    <div class="actions">
+      <%= form.submit "적용", class: "button secondary" %>
+      <% if @platform.present? %>
+        <%= link_to "초기화", analytics_path, class: "button ghost sm" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<% if @rated_pubs.empty? %>
+  <section class="card">
+    <div class="empty-state">
+      아직 수집된 성과 데이터가 없습니다.
+      <div style="margin-top: 12px;">
+        계정의 기존 게시물을 가져와 분석을 시작할 수 있습니다.
+      </div>
+      <div style="margin-top: 14px;">
+        <%= button_to "📥 기존 게시물 동기화", sync_imports_accounts_path, method: :post, class: "button" %>
+      </div>
+    </div>
+  </section>
+<% else %>
+
+  <!-- === 핵심 KPI === -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="label">분석 대상 게시물</div>
+      <div class="value"><%= number_with_delimiter(@kpi_publications) %><span class="unit">건</span></div>
+      <div class="sub">발행 완료된 글 기준</div>
+    </div>
+    <div class="kpi">
+      <div class="label">총 조회수</div>
+      <div class="value"><%= number_with_delimiter(@kpi_views) %></div>
+      <div class="sub">중앙값 <%= number_with_delimiter(@kpi_median_views) %> · 최대 <%= number_with_delimiter(@kpi_max_views) %></div>
+    </div>
+    <div class="kpi">
+      <div class="label">총 좋아요</div>
+      <div class="value"><%= number_with_delimiter(@kpi_likes) %></div>
+    </div>
+    <div class="kpi">
+      <div class="label">총 참여 합계</div>
+      <div class="value"><%= number_with_delimiter(@kpi_engagement) %></div>
+      <div class="sub">좋아요·답글·리포스트·인용·댓글·저장·공유</div>
+    </div>
+    <div class="kpi">
+      <div class="label">평균 참여율</div>
+      <div class="value"><%= number_with_precision(@kpi_avg_engagement_rate, precision: 2) %><span class="unit">%</span></div>
+      <div class="sub">게시물별 참여율 산술 평균</div>
+    </div>
+  </section>
+
+  <!-- === 플랫폼별 비교 === -->
+  <% if @platform_breakdown.size > 1 || @platform.blank? %>
+    <section class="card">
+      <h2>플랫폼별 비교</h2>
+      <% if @platform_breakdown.any? %>
+        <div class="bar-list">
+          <% pf_max_views = @platform_breakdown.map { |p| p[:views] }.max.to_f %>
+          <% @platform_breakdown.each do |row| %>
+            <div class="bar-row <%= row[:platform] %>">
+              <span class="bar-label">
+                <span class="badge <%= row[:platform] %>"><%= platform_label.call(row[:platform]) %></span>
+              </span>
+              <div class="bar-track">
+                <div class="bar-fill" style="width: <%= safe_pct(row[:views], pf_max_views) %>%;"></div>
+              </div>
+              <div class="bar-value">
+                <%= number_with_delimiter(row[:views]) %> 조회
+                <span class="sub">
+                  <%= row[:count] %>건 · 평균 <%= number_with_precision(row[:avg_rate], precision: 2) %>%
+                </span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="empty-state">데이터가 부족합니다.</p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <!-- === 요일별 / 시간대별 === -->
+  <section class="grid cols-2">
+    <div class="card">
+      <h2>요일별 평균 참여율</h2>
+      <p class="muted" style="font-size: 12px; margin-bottom: 14px;">언제 올린 글이 가장 잘 됐나요?</p>
+      <div class="bar-list">
+        <% @weekday_breakdown.each do |w| %>
+          <div class="bar-row <%= 'empty' if w[:count].zero? %>">
+            <span class="bar-label"><%= w[:label] %>요일</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: <%= safe_pct(w[:avg_rate], max_weekday_rate) %>%;"></div>
+            </div>
+            <div class="bar-value">
+              <%= number_with_precision(w[:avg_rate], precision: 2) %>%
+              <span class="sub"><%= w[:count] %>건</span>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>시간대별 게시 분포</h2>
+      <p class="muted" style="font-size: 12px; margin-bottom: 14px;">막대 높이 = 평균 참여율</p>
+      <div class="hour-grid">
+        <% @hour_breakdown.each do |h| %>
+          <div class="hour-cell <%= 'empty' if h[:count].zero? %>" title="<%= h[:hour] %>시 — <%= h[:count] %>건, 평균 <%= number_with_precision(h[:avg_rate], precision: 2) %>%">
+            <% pct = max_hour_rate.zero? ? 0 : (h[:avg_rate] / max_hour_rate * 100).clamp(0, 100) %>
+            <div class="hour-bar" style="height: <%= pct %>%;"></div>
+            <span class="hour-label"><%= h[:hour] %></span>
+          </div>
+        <% end %>
+      </div>
+      <p class="help-text" style="margin-top: 10px;">0시 ~ 23시 · 마우스 올리면 상세값</p>
+    </div>
+  </section>
+
+  <!-- === 참여 유형 분해 === -->
+  <% if @engagement_type_breakdown.any? %>
+    <section class="card">
+      <h2>참여 유형 분해</h2>
+      <p class="muted" style="font-size: 12px; margin-bottom: 14px;">전체 <%= number_with_delimiter(@engagement_type_total) %>건의 참여를 구성요소별로 본 비율</p>
+      <div class="donut-stack">
+        <div class="stack-bar">
+          <% @engagement_type_breakdown.each do |row| %>
+            <% next if row[:share] < 0.5 %>
+            <div class="seg" style="width: <%= row[:share] %>%; background: <%= engagement_colors[row[:key]] || '#6b7280' %>;">
+              <% if row[:share] >= 8 %><%= row[:label] %><% end %>
+            </div>
+          <% end %>
+        </div>
+        <div class="legend">
+          <% @engagement_type_breakdown.each do |row| %>
+            <span class="item">
+              <span class="swatch" style="background: <%= engagement_colors[row[:key]] || '#6b7280' %>;"></span>
+              <%= row[:label] %> · <%= number_with_delimiter(row[:value]) %> (<%= number_with_precision(row[:share], precision: 1) %>%)
+            </span>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <!-- === 콘텐츠 길이 vs 성과 === -->
+  <section class="card">
+    <h2>콘텐츠 길이 vs 평균 참여율</h2>
+    <p class="muted" style="font-size: 12px; margin-bottom: 14px;">본문 글자 수에 따른 게시물 성과 비교</p>
+    <div class="bar-list">
+      <% @length_breakdown.each do |l| %>
+        <div class="bar-row <%= 'empty' if l[:count].zero? %>">
+          <span class="bar-label" style="width: 130px;"><%= l[:label] %></span>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: <%= safe_pct(l[:avg_rate], max_length_rate) %>%;"></div>
+          </div>
+          <div class="bar-value">
+            <%= number_with_precision(l[:avg_rate], precision: 2) %>%
+            <span class="sub"><%= l[:count] %>건 · 평균 <%= number_with_delimiter(l[:avg_views]) %> 조회</span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <!-- === 상위 / 하위 게시물 === -->
+  <section class="grid cols-2">
+    <div class="card">
+      <h2>🏆 상위 5개 게시물</h2>
+      <p class="muted" style="font-size: 12px; margin-bottom: 14px;">참여율이 높은 게시물</p>
+      <div class="rank-list">
+        <% @top_pubs.each_with_index do |pub, idx| %>
+          <% m = @latest_metrics_by_pub[pub.id] %>
+          <div class="rank-item">
+            <span class="rank-num"><%= idx + 1 %></span>
+            <div class="rank-body">
+              <div class="rank-title"><%= link_to pub.post.title, pub.post %></div>
+              <div class="rank-meta">
+                <span class="badge <%= pub.platform %>"><%= platform_label.call(pub.platform) %></span>
+                · <%= number_with_delimiter(m.views.to_i) %> 조회 · 좋아요 <%= number_with_delimiter(m.likes.to_i) %>
+              </div>
+            </div>
+            <div class="rank-value">
+              <%= number_with_precision(m.engagement_rate, precision: 2) %>%
+              <div class="unit">참여율</div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🔍 주의가 필요한 게시물</h2>
+      <p class="muted" style="font-size: 12px; margin-bottom: 14px;">참여율이 낮은 게시물 — 원인 분석 후보</p>
+      <div class="rank-list">
+        <% @bottom_pubs.each_with_index do |pub, idx| %>
+          <% m = @latest_metrics_by_pub[pub.id] %>
+          <div class="rank-item bottom">
+            <span class="rank-num"><%= idx + 1 %></span>
+            <div class="rank-body">
+              <div class="rank-title"><%= link_to pub.post.title, pub.post %></div>
+              <div class="rank-meta">
+                <span class="badge <%= pub.platform %>"><%= platform_label.call(pub.platform) %></span>
+                · <%= number_with_delimiter(m.views.to_i) %> 조회 · 좋아요 <%= number_with_delimiter(m.likes.to_i) %>
+              </div>
+            </div>
+            <div class="rank-value">
+              <%= number_with_precision(m.engagement_rate, precision: 2) %>%
+              <div class="unit">참여율</div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <!-- === 전체 게시물 테이블 === -->
+  <section class="card">
+    <div class="card-header">
+      <h2>전체 게시물 성과</h2>
+      <span class="muted" style="font-size: 12px;">열 제목을 클릭해 정렬</span>
+    </div>
+    <div class="table-wrap">
+      <table class="sortable" data-default-sort-col="5" data-default-sort-dir="desc">
+        <thead>
+          <tr>
+            <th data-sort="text">게시물</th>
+            <th data-sort="text">플랫폼</th>
+            <th data-sort="number">조회수</th>
+            <th data-sort="number">좋아요</th>
+            <th data-sort="number">참여 합계</th>
+            <th data-sort="number">참여율</th>
+            <th data-sort="date">게시 시각</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rated_pubs.sort_by { |p| -@latest_metrics_by_pub[p.id].engagement_rate.to_f }.each do |pub| %>
+            <% m = @latest_metrics_by_pub[pub.id] %>
+            <% engagement_sum = [m.likes, m.replies, m.reposts, m.quotes, m.comments, m.saves, m.shares].map(&:to_i).sum %>
+            <% published = pub.published_at || pub.post.published_at %>
+            <tr>
+              <td data-sort-value="<%= pub.post.title.downcase %>"><%= link_to pub.post.title.truncate(60), pub.post %></td>
+              <td data-sort-value="<%= pub.platform %>"><span class="badge <%= pub.platform %>"><%= platform_label.call(pub.platform) %></span></td>
+              <td data-sort-value="<%= m.views.to_i %>"><%= number_with_delimiter(m.views.to_i) %></td>
+              <td data-sort-value="<%= m.likes.to_i %>"><%= number_with_delimiter(m.likes.to_i) %></td>
+              <td data-sort-value="<%= engagement_sum %>"><%= number_with_delimiter(engagement_sum) %></td>
+              <td data-sort-value="<%= m.engagement_rate.to_f %>"><strong><%= number_with_precision(m.engagement_rate, precision: 2) %>%</strong></td>
+              <td data-sort-value="<%= published&.iso8601 || '' %>" class="muted"><%= published&.strftime("%Y-%m-%d %H:%M") || "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      document.querySelectorAll("table.sortable").forEach(setupSortable);
+
+      function setupSortable(table) {
+        const headers = table.querySelectorAll("thead th");
+        headers.forEach((th, idx) => {
+          if (th.dataset.sort === "none") return;
+          th.classList.add("sortable-th");
+          th.addEventListener("click", () => sortBy(table, idx, th));
+        });
+
+        // 초기 정렬 표시 (서버에서 이미 정렬된 칼럼에 화살표)
+        const col = parseInt(table.dataset.defaultSortCol, 10);
+        const dir = table.dataset.defaultSortDir || "desc";
+        if (!isNaN(col)) {
+          const th = headers[col];
+          if (th) th.classList.add(dir === "asc" ? "sort-asc" : "sort-desc");
+        }
+      }
+
+      function sortBy(table, colIdx, th) {
+        const tbody = table.tBodies[0];
+        if (!tbody) return;
+        const rows = Array.from(tbody.rows);
+        const type = th.dataset.sort || "text";
+        const dir = th.classList.contains("sort-asc") ? "desc" : "asc";
+
+        // 다른 칼럼 정렬 표시 제거
+        table.querySelectorAll("thead th").forEach((h) => {
+          h.classList.remove("sort-asc", "sort-desc");
+        });
+        th.classList.add(dir === "asc" ? "sort-asc" : "sort-desc");
+
+        rows.sort((a, b) => {
+          const av = cellValue(a.cells[colIdx], type);
+          const bv = cellValue(b.cells[colIdx], type);
+
+          let cmp;
+          if (type === "number") {
+            cmp = (av || 0) - (bv || 0);
+          } else if (type === "date") {
+            cmp = (av ? av.getTime() : 0) - (bv ? bv.getTime() : 0);
+          } else {
+            cmp = String(av || "").localeCompare(String(bv || ""), "ko");
+          }
+          return dir === "asc" ? cmp : -cmp;
+        });
+
+        const frag = document.createDocumentFragment();
+        rows.forEach((r) => frag.appendChild(r));
+        tbody.appendChild(frag);
+      }
+
+      function cellValue(cell, type) {
+        if (!cell) return null;
+        const raw = cell.dataset.sortValue ?? cell.textContent.trim();
+
+        if (type === "number") {
+          const num = parseFloat(String(raw).replace(/[^0-9.\-]/g, ""));
+          return isNaN(num) ? 0 : num;
+        }
+        if (type === "date") {
+          if (!raw) return null;
+          const d = new Date(raw);
+          return isNaN(d.getTime()) ? null : d;
+        }
+        return raw;
+      }
+    })();
+  </script>
+
+  <!-- === 최근 성과 스냅샷 === -->
+  <section class="card">
+    <h2>최근 성과 스냅샷</h2>
+    <p class="muted" style="font-size: 12px; margin-bottom: 14px;">메트릭 수집 시점 기준 최근 20개</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>수집 시각</th>
+            <th>게시물</th>
+            <th>플랫폼</th>
+            <th>조회수</th>
+            <th>좋아요</th>
+            <th>참여율</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recent_metrics.each do |metric| %>
+            <tr>
+              <td class="muted"><%= metric.captured_at.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><%= link_to metric.post_publication.post.title.truncate(60), metric.post_publication.post %></td>
+              <td><span class="badge <%= metric.post_publication.platform %>"><%= platform_label.call(metric.post_publication.platform) %></span></td>
+              <td><%= number_with_delimiter(metric.views.to_i) %></td>
+              <td><%= number_with_delimiter(metric.likes.to_i) %></td>
+              <td><%= number_with_precision(metric.engagement_rate, precision: 2) %>%</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>
